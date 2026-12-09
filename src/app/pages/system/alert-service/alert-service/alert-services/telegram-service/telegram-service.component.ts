@@ -38,34 +38,19 @@ export class TelegramServiceComponent extends BaseAlertServiceForm {
   });
 
   override setValues(values: AlertServiceEdit['attributes']): void {
-    const { bot_token: botToken, chat_ids: chatIds, chat_topics: chatTopics } = values ?? {};
-    const topicMap = chatTopics && typeof chatTopics === 'object' && !Array.isArray(chatTopics)
-      ? chatTopics
-      : {};
-    const destinations = Array.isArray(chatIds)
-      ? chatIds.map((chatId) => {
-          const topicId = topicMap[String(chatId)];
-          return topicId === undefined ? String(chatId) : `${chatId}:${topicId}`;
-        })
-      : [];
+    const { bot_token: botToken, chat_ids: chatIds } = values ?? {};
     this.form.patchValue({
       bot_token: typeof botToken === 'string' ? botToken : '',
-      chat_ids: destinations,
+      chat_ids: Array.isArray(chatIds) ? chatIds.map(String) : [],
     });
   }
 
   override getSubmitAttributes(): AlertServiceEdit['attributes'] {
     const { bot_token: botToken, chat_ids: destinations } = this.form.getRawValue();
-    const chatIds: number[] = [];
-    const chatTopics: Record<string, number> = {};
-    for (const destination of destinations) {
-      const [chatId, topicId] = destination.split(':');
-      chatIds.push(Number(chatId));
-      if (topicId !== undefined) {
-        chatTopics[String(Number(chatId))] = Number(topicId);
-      }
-    }
-    return { bot_token: botToken, chat_ids: chatIds, chat_topics: chatTopics };
+    return {
+      bot_token: botToken,
+      chat_ids: destinations.map((destination) => (destination.includes(':') ? destination : Number(destination))),
+    };
   }
 
   private validateDestinations(control: AbstractControl): boolean {

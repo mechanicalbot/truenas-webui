@@ -37,8 +37,7 @@ describe('TelegramServiceComponent', () => {
   it('renders saved chat and topic destinations', async () => {
     spectator.component.setValues({
       bot_token: 'token1',
-      chat_ids: [-1001234567890, -1009876543210, 123],
-      chat_topics: { '-1001234567890': 42, '-1009876543210': 73 },
+      chat_ids: ['-1001234567890:42', '-1009876543210:73', 123],
     });
 
     expect(await (await getInput('bot_token')).getValue()).toBe('token1');
@@ -54,8 +53,7 @@ describe('TelegramServiceComponent', () => {
 
     expect(spectator.component.getSubmitAttributes()).toEqual({
       bot_token: 'token2',
-      chat_ids: [-1001234567890, -1009876543210, 123],
-      chat_topics: { '-1001234567890': 42, '-1009876543210': 73 },
+      chat_ids: ['-1001234567890:42', '-1009876543210:73', 123],
     });
   });
 
@@ -65,7 +63,6 @@ describe('TelegramServiceComponent', () => {
     expect(spectator.component.getSubmitAttributes()).toEqual({
       bot_token: 'token1',
       chat_ids: [123, -456],
-      chat_topics: {},
     });
   });
 
