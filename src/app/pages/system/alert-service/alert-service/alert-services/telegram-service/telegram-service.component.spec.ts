@@ -34,56 +34,53 @@ describe('TelegramServiceComponent', () => {
     loader = TestbedHarnessEnvironment.loader(spectator.fixture);
   });
 
-  it('renders a form with alert service values', async () => {
-    spectator.component.form.patchValue({
+  it('renders saved chat and topic destinations', async () => {
+    spectator.component.setValues({
       bot_token: 'token1',
-      chat_ids: [-1001234567890],
-      message_thread_id: 42,
+      chat_ids: [-1001234567890, -1009876543210, 123],
+      chat_topics: { '-1001234567890': 42, '-1009876543210': 73 },
     });
 
     expect(await (await getInput('bot_token')).getValue()).toBe('token1');
-    expect(await (await getChips('chat_ids')).getChips()).toEqual(['-1001234567890']);
-    expect(await (await getInput('message_thread_id')).getValue()).toBe('42');
+    expect(await (await getChips('chat_ids')).getChips()).toEqual(['-1001234567890:42', '-1009876543210:73', '123']);
   });
 
-  it('returns alert service form values when getSubmitAttributes is called', async () => {
+  it('submits separate topic IDs for multiple chats and supports a chat without a topic', async () => {
     await (await getInput('bot_token')).setValue('token2');
-
     const chips = await getChips('chat_ids');
-    await chips.addChip('2222');
-    await chips.addChip('3333');
+    await chips.addChip('-1001234567890:42');
+    await chips.addChip('-1009876543210:73');
+    await chips.addChip('123');
 
-    const submittedValues = spectator.component.getSubmitAttributes();
-    expect(submittedValues).toEqual({
+    expect(spectator.component.getSubmitAttributes()).toEqual({
       bot_token: 'token2',
-      chat_ids: [2222, 3333],
-      message_thread_id: null,
+      chat_ids: [-1001234567890, -1009876543210, 123],
+      chat_topics: { '-1001234567890': 42, '-1009876543210': 73 },
     });
   });
 
-  it('submits a numeric topic ID and clears it when the input is emptied', async () => {
-    await (await getChips('chat_ids')).addChip('-1001234567890');
-    const topic = await getInput('message_thread_id');
-
-    await topic.setValue('42');
-    expect(spectator.component.getSubmitAttributes().message_thread_id).toBe(42);
-
-    spectator.typeInElement('', 'tn-input[formControlName="message_thread_id"] input');
-    expect(spectator.component.getSubmitAttributes().message_thread_id).toBeNull();
+  it('preserves existing destinations that only have chat IDs', async () => {
+    spectator.component.setValues({ bot_token: 'token1', chat_ids: [123, -456] });
+    expect(await (await getChips('chat_ids')).getChips()).toEqual(['123', '-456']);
+    expect(spectator.component.getSubmitAttributes()).toEqual({
+      bot_token: 'token1',
+      chat_ids: [123, -456],
+      chat_topics: {},
+    });
   });
 
-  it('shows a validation error for an invalid topic ID', async () => {
-    await (await getInput('message_thread_id')).setValue('1.5');
-
-    const field = await loader.getHarness(TnFormFieldHarness.with({ label: 'Topic ID' }));
-    expect(await field.getErrorMessage()).toBe('Enter a positive whole number.');
-  });
-
-  it('shows a validation error when a non-numeric value is entered in List of chat IDs', async () => {
-    await (await getChips('chat_ids')).addChip('borked');
-
+  it.each(['borked', '-123:0', '-123:1.5', '-123:-1'])('rejects invalid destination %s', async (value) => {
+    await (await getChips('chat_ids')).addChip(value);
     const field = await loader.getHarness(TnFormFieldHarness.with({ label: 'List of chat IDs' }));
-    expect(await field.getErrorMessage()).toBe('Only numeric ids are allowed.');
+    expect(await field.hasError()).toBe(true);
+  });
+
+  it('rejects conflicting destinations for the same chat', async () => {
+    const chips = await getChips('chat_ids');
+    await chips.addChip('-123:42');
+    await chips.addChip('-123:73');
+    const field = await loader.getHarness(TnFormFieldHarness.with({ label: 'List of chat IDs' }));
+    expect(await field.hasError()).toBe(true);
   });
 
   it('allows minus sign in front of Chat IDs', async () => {

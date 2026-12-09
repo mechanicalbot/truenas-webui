@@ -9,7 +9,7 @@ export interface AlertServiceEdit {
   name?: string;
   attributes?: {
     type?: AlertServiceType;
-    [key: string]: string | number | boolean | string[] | number[] | null | undefined;
+    [key: string]: string | number | boolean | string[] | number[] | Record<string, number> | null | undefined;
   };
 }
 
