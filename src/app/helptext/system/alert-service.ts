@@ -112,8 +112,8 @@ export const helptextAlertService = {
   telegram: {
     botTokenTooltip: T('Telegram Bot API Token (<a href="https://core.telegram.org/bots#3-how-do-i-create-a-bot"\
  target="_blank">How to create a Telegram Bot</a>)'),
-    chatIdsTooltip: T('Enter a list of chat IDs separated by space, comma or semicolon.\
- To find your chat ID send a message to the bot, group or channel and visit\
+    chatIdsTooltip: T('Enter each chat ID followed by Enter or a comma. To send to a topic, use chat_id:topic_id (for example, -1001234567890:42).\
+ To find the chat ID and message_thread_id, send a message in the chat or topic and visit\
  <a href="https://api.telegram.org/bot(BOT_TOKEN)/getUpdates"\
  target="_blank">https://api.telegram.org/bot(BOT_TOKEN)/getUpdates</a>.'),
   },

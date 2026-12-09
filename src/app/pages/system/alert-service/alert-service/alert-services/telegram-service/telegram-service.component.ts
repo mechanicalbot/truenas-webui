@@ -4,6 +4,7 @@ import {
 } from '@angular/forms';
 import { TranslateService, TranslateModule } from '@ngx-translate/core';
 import { TnChipInputComponent, TnFormFieldComponent, TnInputComponent } from '@truenas/ui-components';
+import { AlertServiceEdit } from 'app/interfaces/alert-service.interface';
 import { IxValidatorsService } from 'app/modules/forms/ix-forms/services/ix-validators.service';
 import { BaseAlertServiceForm } from 'app/pages/system/alert-service/alert-service/alert-services/base-alert-service-form';
 
@@ -27,24 +28,49 @@ export class TelegramServiceComponent extends BaseAlertServiceForm {
 
   form = this.formBuilder.group({
     bot_token: ['', Validators.required],
-    chat_ids: [[] as number[], [
+    chat_ids: [[] as string[], [
       Validators.required,
       this.validatorsService.customValidator(
-        (control) => this.validateTelegramChatIds(control),
-        this.translate.instant('Only numeric ids are allowed.'),
+        (control) => this.validateDestinations(control),
+        this.translate.instant('Enter a chat ID or chat_id:topic_id. Each chat can have one destination.'),
       ),
     ]],
   });
 
-  override getSubmitAttributes(): TelegramServiceComponent['form']['value'] {
+  override setValues(values: AlertServiceEdit['attributes']): void {
+    const { bot_token: botToken, chat_ids: chatIds } = values ?? {};
+    this.form.patchValue({
+      bot_token: typeof botToken === 'string' ? botToken : '',
+      chat_ids: Array.isArray(chatIds) ? chatIds.map(String) : [],
+    });
+  }
+
+  override getSubmitAttributes(): AlertServiceEdit['attributes'] {
+    const { bot_token: botToken, chat_ids: destinations } = this.form.getRawValue();
     return {
-      ...this.form.getRawValue(),
-      chat_ids: this.form.getRawValue().chat_ids.map((chatId) => Number(chatId)),
+      bot_token: botToken,
+      chat_ids: destinations.map((destination) => (destination.includes(':') ? destination : Number(destination))),
     };
   }
 
-  private validateTelegramChatIds(control: AbstractControl): boolean {
-    const chatIds = control.value as string[];
-    return chatIds.every((chatId) => /^-?\d*$/.exec(String(chatId)));
+  private validateDestinations(control: AbstractControl): boolean {
+    const destinations = control.value as string[];
+    const topics = new Map<number, number | undefined>();
+    return destinations.every((destination) => {
+      if (!/^-?\d+(?::[1-9]\d*)?$/.test(destination)) {
+        return false;
+      }
+      const [chat, topic] = destination.split(':');
+      const chatId = Number(chat);
+      const topicId = topic === undefined ? undefined : Number(topic);
+      if (!Number.isSafeInteger(chatId) || (topicId !== undefined && !Number.isSafeInteger(topicId))) {
+        return false;
+      }
+      if (topics.has(chatId) && topics.get(chatId) !== topicId) {
+        return false;
+      }
+      topics.set(chatId, topicId);
+      return true;
+    });
   }
 }
