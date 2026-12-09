@@ -3,7 +3,7 @@ import {
   AbstractControl, Validators, ReactiveFormsModule, NonNullableFormBuilder,
 } from '@angular/forms';
 import { TranslateService, TranslateModule } from '@ngx-translate/core';
-import { TnChipInputComponent, TnFormFieldComponent, TnInputComponent } from '@truenas/ui-components';
+import { InputType, TnChipInputComponent, TnFormFieldComponent, TnInputComponent } from '@truenas/ui-components';
 import { IxValidatorsService } from 'app/modules/forms/ix-forms/services/ix-validators.service';
 import { BaseAlertServiceForm } from 'app/pages/system/alert-service/alert-service/alert-services/base-alert-service-form';
 
@@ -25,6 +25,8 @@ export class TelegramServiceComponent extends BaseAlertServiceForm {
   private validatorsService = inject(IxValidatorsService);
   private translate = inject(TranslateService);
 
+  protected readonly InputType = InputType;
+
   form = this.formBuilder.group({
     bot_token: ['', Validators.required],
     chat_ids: [[] as number[], [
@@ -34,6 +36,12 @@ export class TelegramServiceComponent extends BaseAlertServiceForm {
         this.translate.instant('Only numeric ids are allowed.'),
       ),
     ]],
+    message_thread_id: this.formBuilder.control<number | null>(null, [
+      this.validatorsService.customValidator(
+        ({ value }: AbstractControl<number | null>) => value === null || (Number.isSafeInteger(value) && value > 0),
+        this.translate.instant('Enter a positive whole number.'),
+      ),
+    ]),
   });
 
   override getSubmitAttributes(): TelegramServiceComponent['form']['value'] {

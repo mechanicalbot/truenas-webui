@@ -14,4 +14,11 @@
   >
     <tn-chip-input formControlName="chat_ids" [allowCustomValue]="true" [addOnBlur]="true"></tn-chip-input>
   </tn-form-field>
+
+  <tn-form-field
+    [label]="'Topic ID' | translate"
+    [tooltip]="helptext.telegram.topicIdTooltip | translate"
+  >
+    <tn-input formControlName="message_thread_id" [inputType]="InputType.Number"></tn-input>
+  </tn-form-field>
 </ng-container>

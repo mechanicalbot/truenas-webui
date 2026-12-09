@@ -37,11 +37,13 @@ describe('TelegramServiceComponent', () => {
   it('renders a form with alert service values', async () => {
     spectator.component.form.patchValue({
       bot_token: 'token1',
-      chat_ids: [1111, 2222],
+      chat_ids: [-1001234567890],
+      message_thread_id: 42,
     });
 
     expect(await (await getInput('bot_token')).getValue()).toBe('token1');
-    expect(await (await getChips('chat_ids')).getChips()).toEqual(['1111', '2222']);
+    expect(await (await getChips('chat_ids')).getChips()).toEqual(['-1001234567890']);
+    expect(await (await getInput('message_thread_id')).getValue()).toBe('42');
   });
 
   it('returns alert service form values when getSubmitAttributes is called', async () => {
@@ -55,7 +57,26 @@ describe('TelegramServiceComponent', () => {
     expect(submittedValues).toEqual({
       bot_token: 'token2',
       chat_ids: [2222, 3333],
+      message_thread_id: null,
     });
+  });
+
+  it('submits a numeric topic ID and clears it when the input is emptied', async () => {
+    await (await getChips('chat_ids')).addChip('-1001234567890');
+    const topic = await getInput('message_thread_id');
+
+    await topic.setValue('42');
+    expect(spectator.component.getSubmitAttributes().message_thread_id).toBe(42);
+
+    spectator.typeInElement('', 'tn-input[formControlName="message_thread_id"] input');
+    expect(spectator.component.getSubmitAttributes().message_thread_id).toBeNull();
+  });
+
+  it('shows a validation error for an invalid topic ID', async () => {
+    await (await getInput('message_thread_id')).setValue('1.5');
+
+    const field = await loader.getHarness(TnFormFieldHarness.with({ label: 'Topic ID' }));
+    expect(await field.getErrorMessage()).toBe('Enter a positive whole number.');
   });
 
   it('shows a validation error when a non-numeric value is entered in List of chat IDs', async () => {
